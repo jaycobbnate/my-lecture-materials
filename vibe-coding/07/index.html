@@ -479,7 +479,7 @@ FX.forEach(function(f,i){var l=document.createElement("label");l.className="chip
 function build(){var k=document.querySelector('input[name=pbs]:checked').value,S=SH[k];
 var sel=[].slice.call(box.querySelectorAll("input:checked")).map(function(x){return FX[+x.value][2].replace("{b}",S.b).replace("{m}",S.m).replace("{c}",S.c).replace("{n}",S.n)});
 var t="내 가게 홈페이지("+S.n+")에 아래 효과를 넣어 줘.\n"+sel.map(function(x){return "- "+x}).join("\n")+"\n\n움직임은 과하지 않게, "+S.mood+" 분위기에 맞게. 휴대폰에서도 자연스럽게.\n움직임을 싫어하는 사용자 설정(동작 줄이기)이 켜져 있으면 효과를 끄도록 해 줘.\n끝나면 반영해 줘.";
-out.textContent=t;var b=document.createElement("button");b.className="copy";b.textContent="복사";b.onclick=function(){navigator.clipboard.writeText(t).then(function(){b.textContent="복사됨";setTimeout(function(){b.textContent="복사"},1500)})};out.appendChild(b)}
+out.textContent=t;var b=document.createElement("button");b.className="copy";b.textContent="복사";b.type="button";b.onclick=function(e){e.preventDefault();window.kCopy(t,b,out)};out.appendChild(b)}
 document.getElementById("pbShop").addEventListener("change",build);box.addEventListener("change",build);build();
 })();
 </script>
@@ -870,10 +870,16 @@ document.getElementById("pbShop").addEventListener("change",build);box.addEventL
   }
   window.go=function(d){show(cur+d)};
   var fs=20;window.fz=function(d){fs=Math.max(16,Math.min(30,fs+d));document.documentElement.style.setProperty('--fs',fs+'px')};
-  document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='copy';b.textContent='복사';
-    b.onclick=function(){var t=p.cloneNode(true);t.querySelector('.copy').remove();var txt=t.textContent.trim();
-      try{navigator.clipboard.writeText(txt).then(function(){b.textContent='복사됨'})}catch(e){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();b.textContent='복사됨'}
-      setTimeout(function(){b.textContent='복사'},1500)};p.appendChild(b)});
+  window.kCopy=function(txt,b,src){
+    var done=function(ok){b.textContent=ok?'복사됨':'Ctrl+C 누르세요';setTimeout(function(){b.textContent='복사'},ok?1500:3000)};
+    var ok=false;
+    try{var ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='absolute';ta.style.left='-9999px';ta.style.top=(window.pageYOffset||0)+'px';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand('copy');ta.remove();}catch(e){ok=false}
+    if(ok){done(true);return}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){done(true)},function(){sel(src);done(false)})}else{sel(src);done(false)}
+    function sel(el){if(!el)return;try{var r=document.createRange();r.selectNodeContents(el);var s=window.getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}}
+  };
+  document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='복사';
+    b.onclick=function(e){e.preventDefault();var t=p.cloneNode(true);var c=t.querySelector('.copy');if(c)c.remove();kCopy(t.textContent.trim(),b,p)};p.appendChild(b)});
   show(0);
 })();
 </script>
